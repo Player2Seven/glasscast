@@ -78,13 +78,20 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/GlassCastBuild" \
             CODE_SIGNING_ALLOWED=NO \
             build
-
+            
       - name: Package IPA
         run: |
           APP_PATH=$(find "$RUNNER_TEMP/GlassCastBuild/Build/Products/Debug-iphoneos" -maxdepth 1 -name '*.app' -print -quit)
           test -n "$APP_PATH"
+
+          # Make bundled frameworks writable for signing
+          chmod -R u+rwX "$APP_PATH"
+
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           cp -R "$APP_PATH" "$RUNNER_TEMP/ipa/Payload/"
+
+          chmod -R u+rwX "$RUNNER_TEMP/ipa/Payload"
+
           cd "$RUNNER_TEMP/ipa"
           zip -qry "$GITHUB_WORKSPACE/GlassCast.ipa" Payload
 
