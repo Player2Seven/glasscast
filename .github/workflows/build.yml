@@ -54,7 +54,7 @@ jobs:
         working-directory: android
         run: ./gradlew :app:assembleDebug
 
-    ios:
+  ios:
     name: iOS
     runs-on: macos-26
     steps:
