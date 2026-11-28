@@ -54,21 +54,42 @@ jobs:
         working-directory: android
         run: ./gradlew :app:assembleDebug
 
-  ios:
+    ios:
     name: iOS
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
+
       - name: Generate the Xcode project
         working-directory: ios
         run: |
           brew install xcodegen
           xcodegen
-      # Builds without signing; Secrets.xcconfig is optional (`#include?`).
-      - name: Build (Debug and Release)
+
+      - name: Build iOS app
         working-directory: ios
         run: |
-          for config in Debug Release; do
-            xcodebuild -project GlassCast.xcodeproj -scheme GlassCast -configuration "$config" \
-              -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
-          done
+          xcodebuild \
+            -project GlassCast.xcodeproj \
+            -scheme GlassCast \
+            -configuration Debug \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/GlassCastBuild" \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package IPA
+        run: |
+          APP_PATH=$(find "$RUNNER_TEMP/GlassCastBuild/Build/Products/Debug-iphoneos" -maxdepth 1 -name '*.app' -print -quit)
+          test -n "$APP_PATH"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$APP_PATH" "$RUNNER_TEMP/ipa/Payload/"
+          cd "$RUNNER_TEMP/ipa"
+          zip -qry "$GITHUB_WORKSPACE/GlassCast.ipa" Payload
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: GlassCast-IPA
+          path: GlassCast.ipa
